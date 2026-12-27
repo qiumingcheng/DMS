@@ -947,7 +947,7 @@ int dms_mes_interrupt(void *arg, int wait_time)
     return CM_FALSE;
 }
 
-int dms_init_mes(dms_profile_t *dms_profile)
+static int dms_init_mes_timeout(dms_profile_t *dms_profile, int connect_timeout_ms)
 {
     int ret;
     mes_profile_t mes_profile = { 0 };
@@ -956,6 +956,7 @@ int dms_init_mes(dms_profile_t *dms_profile)
         return ret;
     }
 
+    mes_profile.connect_timeout = connect_timeout_ms;
     ret = mfc_init(&mes_profile);
     if (ret != DMS_SUCCESS) {
         DMS_THROW_ERROR(ERRNO_DMS_COMMON_CBB_FAILED, ret);
@@ -967,6 +968,11 @@ int dms_init_mes(dms_profile_t *dms_profile)
     g_dms.mes_ptr = mes_get_global_inst();
 
     return ret;
+}
+
+int dms_init_mes(dms_profile_t *dms_profile)
+{
+    return dms_init_mes_timeout(dms_profile, (int)CM_CONNECT_TIMEOUT);
 }
 
 static status_t dms_global_res_init(drc_global_res_map_t *global_res, uint32 inst_cnt, int32 res_type,
@@ -1481,7 +1487,7 @@ static void dms_init_mfc(dms_profile_t *dms_profile)
     LOG_RUN_INF("[DMS] dms_init_mfc end");
 }
 
-int dms_init(dms_profile_t *dms_profile)
+static int dms_init_internal(dms_profile_t *dms_profile, int connect_timeout_ms)
 {
     int ret;
 
@@ -1534,7 +1540,7 @@ int dms_init(dms_profile_t *dms_profile)
         return ret;
     }
 
-    ret = dms_init_mes(dms_profile);
+    ret = dms_init_mes_timeout(dms_profile, connect_timeout_ms);
     if (ret != DMS_SUCCESS) {
         drc_smon_ctx_deinit();
         drc_destroy();
@@ -1574,6 +1580,19 @@ int dms_init(dms_profile_t *dms_profile)
 void dms_pre_uninit(void)
 {
     dms_reform_uninit();
+}
+
+int dms_init(dms_profile_t *dms_profile)
+{
+    return dms_init_internal(dms_profile, (int)CM_CONNECT_TIMEOUT);
+}
+
+int dms_init_with_connect_timeout(dms_profile_t *dms_profile, unsigned int seconds)
+{
+    if (seconds == 0 || seconds > CM_CONNECT_TIMEOUT / MILLISECS_PER_SECOND) {
+        return ERRNO_DMS_PARAM_INVALID;
+    }
+    return dms_init_internal(dms_profile, (int)(seconds * MILLISECS_PER_SECOND));
 }
 
 void dms_uninit(void)

@@ -49,6 +49,12 @@ extern "C" {
 */
 DMS_DECLARE int dms_init(dms_profile_t *dms_profile);
 
+/* Bound a single MES TCP connect attempt, including a reconnect at
+ * shutdown. Whole seconds (1..60). dms_init retains the default timeout.
+ * This does not change an established connection's I/O or lock waits. */
+#define DMS_HAS_CONNECT_TIMEOUT 1
+DMS_DECLARE int dms_init_with_connect_timeout(dms_profile_t *dms_profile, unsigned int seconds);
+
 /*
 * @brief DMS init logger
  * @[in] param param_def - logger parameter 
